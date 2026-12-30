@@ -1,0 +1,31 @@
+name: CI
+on: [push, pull_request]
+jobs:
+  module:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          path: automatio
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.2"
+      - run: gem install --no-document puppet puppet-lint metadata-json-lint puppet-modulebuilder syslog
+      - run: puppet-lint --fail-on-warnings --no-140chars-check manifests && metadata-json-lint metadata.json
+        working-directory: automatio
+      - run: puppet module install puppetlabs-stdlib --modulepath "$PWD/modules" && cp -r automatio modules/automatio
+      - name: Install on a real node, then check a second run changes nothing
+        run: |
+          apply() { sudo "$(which ruby)" "$(which puppet)" apply --detailed-exitcodes --modulepath "$PWD/modules" automatio/examples/init.pp; }
+          sudo env GEM_HOME="${GEM_HOME:-}" true
+          code=0; apply || code=$?
+          test "$code" = 2
+          /usr/local/bin/automatio --version
+          code=0; apply || code=$?
+          test "$code" = 0
+      - name: Build the release archive
+        run: ruby -e 'require "puppet/modulebuilder"; puts Puppet::Modulebuilder::Builder.new("automatio", "pkg", nil).build'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: module
+          path: pkg/*.tar.gz
