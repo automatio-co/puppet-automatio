@@ -17,14 +17,13 @@ jobs:
       - name: Install on a real node, then check a second run changes nothing
         run: |
           apply() { sudo "$(which ruby)" "$(which puppet)" apply --detailed-exitcodes --modulepath "$PWD/modules" automatio/examples/init.pp; }
-          sudo env GEM_HOME="${GEM_HOME:-}" true
           code=0; apply || code=$?
           test "$code" = 2
           /usr/local/bin/automatio --version
           code=0; apply || code=$?
           test "$code" = 0
       - name: Build the release archive
-        run: ruby -e 'require "puppet/modulebuilder"; puts Puppet::Modulebuilder::Builder.new("automatio", "pkg", nil).build'
+        run: ruby -e 'require "fileutils"; require "puppet/modulebuilder"; puts Puppet::Modulebuilder::Builder.new("automatio", "pkg", nil).build'
       - uses: actions/upload-artifact@v4
         with:
           name: module
