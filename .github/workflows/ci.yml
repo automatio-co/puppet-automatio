@@ -23,7 +23,7 @@ jobs:
           code=0; apply || code=$?
           test "$code" = 0
       - name: Build the release archive
-        run: ruby -e 'require "fileutils"; require "puppet/modulebuilder"; puts Puppet::Modulebuilder::Builder.new("automatio", "pkg", nil).build'
+        run: ruby -e 'require "fileutils"; require "puppet/modulebuilder"; puts Puppet::Modulebuilder::Builder.new("automatio", File.expand_path("pkg"), nil).build'
       - uses: actions/upload-artifact@v4
         with:
           name: module
